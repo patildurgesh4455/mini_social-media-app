@@ -1,7 +1,10 @@
 // Base URL for API calls:
-// - Empty in local dev (uses Vite proxy -> http://localhost:5000)
-// - Set VITE_API_URL in Vercel/Netlify to your deployed Render backend URL
-const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+// - Empty in local dev (Vite proxies /api -> http://localhost:5000)
+// - Empty on Vercel (vercel.json proxies /api -> Render backend, avoiding CORS completely!)
+// - Uses VITE_API_URL on any other host
+const isVercel =
+  typeof window !== 'undefined' && window.location.hostname.endsWith('.vercel.app');
+const API_BASE = isVercel ? '' : (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 
 function getToken() {
   return localStorage.getItem('minisocial_token');

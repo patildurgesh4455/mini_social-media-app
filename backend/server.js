@@ -10,15 +10,33 @@ const postRoutes = require('./routes/posts');
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// Allow requests from the frontend (local dev or deployed Vercel/Netlify URL)
-const allowedOrigins = (process.env.CLIENT_URL || '')
+// Allow requests from the frontend (local dev, Vercel, Netlify, or CLIENT_URL env var)
+const configuredOrigins = (process.env.CLIENT_URL || '')
   .split(',')
-  .map((url) => url.trim())
+  .map((url) => url.trim().replace(/\/+$/, '')) // Remove trailing slash if present
   .filter(Boolean);
+
+const defaultOrigins = [
+  'http://localhost:5173',
+  'https://minisocial-media-app-durgesh-2dda.vercel.app',
+  'https://minisocial-media-app.vercel.app',
+];
+
+const allowedOrigins = new Set([...defaultOrigins, ...configuredOrigins]);
 
 app.use(
   cors({
-    origin: allowedOrigins.length > 0 ? allowedOrigins : true,
+    origin(origin, callback) {
+      // Allow server-to-server / Postman / health-check requests with no Origin header
+      if (!origin) return callback(null, true);
+      const cleanOrigin = origin.replace(/\/+$/, '');
+      if (allowedOrigins.has(cleanOrigin)) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    },
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
   })
 );
 
